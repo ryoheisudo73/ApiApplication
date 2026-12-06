@@ -26,7 +26,7 @@ APIを色々と調べているうちに時間がなくなってしまいまし�
 ## 構成
 HTML / CSS / JavaScript のみで作成しています（ビルド不要・npmパッケージのインストール不要）。
 
-- **フロントエンド**（`public/`）：HTML・CSS・JavaScript（ES Modules）。チャートは TradingView Lightweight Charts（CDN）
+- **フロントエンド**（`index.html`・`css/`・`js/`）：HTML・CSS・JavaScript（ES Modules）。チャートは TradingView Lightweight Charts（CDN）
 - **ローカルサーバー**（`server.js`）：Node.js 標準機能だけで書いた JavaScript。Yahoo Finance や財務省CSVはブラウザから直接取得できない（CORS）ため、またAPIキーをブラウザに出さないため、サーバー経由で取得します
 
 ## 使用しているAPI・データ
@@ -45,7 +45,13 @@ cp .env.example .env
 
 npm run dev
 ```
-ブラウザで http://localhost:3000 を開きます。
+ブラウザで http://localhost:3000 を開きます（VS Code の Live Server で `index.html` を開いても、`npm run dev` が起動していれば最新データを表示します）。
+
+## GitHub Pages での公開
+GitHub Pages ではサーバー（`server.js`）が動かないため、手元で取得したデータを `snapshot/market-data.json` として公開し、それを表示します（APIキーは含まれません）。公開データを最新にするには、次を実行してからコミット・プッシュします。
+```bash
+npm run snapshot
+```
 
 ## 機能
 - 9銘柄カード：現在値・前日比、総合シグナル（−8〜+8・5段階）、4指標の状態、直近30営業日のスパークライン
@@ -67,15 +73,18 @@ npm run dev
 
 ## ファイル構成
 ```
+index.html                ダッシュボード画面（GitHub Pages のトップページ）
+css/style.css             ダークテーマ
+js/app.js                 カード一覧・ヘッダー・市場ステータス・データ取得先の切替
+js/chart.js               詳細チャート（Lightweight Charts）
+js/indicators.js          SMA / EMA / RSI / MACD / 一目均衡表の計算
+js/signals.js             シグナル判定と総合スコア
+snapshot/market-data.json GitHub Pages 用の保存データ（npm run snapshot で更新）
 server.js                 ローカルサーバー（静的配信 + /api/signals）
+scripts/snapshot.js       保存データの作成スクリプト
 lib/symbols.js            9銘柄と取得元の定義
+lib/market.js             取得元の切替（プライマリ → フォールバック）
 lib/env.js                .env 読み込み
 lib/fetchers/             yahoo.js / mofJgb.js / twelveData.js / fred.js
-public/index.html         ダッシュボード画面
-public/css/style.css      ダークテーマ
-public/js/app.js          カード一覧・ヘッダー・市場ステータス
-public/js/chart.js        詳細チャート（Lightweight Charts）
-public/js/indicators.js   SMA / EMA / RSI / MACD / 一目均衡表の計算
-public/js/signals.js      シグナル判定と総合スコア
 .env.example              APIキー設定のひな形（.env は .gitignore）
 ```

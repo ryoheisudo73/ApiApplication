@@ -87,6 +87,7 @@ main { padding: 20px 28px 32px; }
 .message { padding: 10px 14px; border-radius: 10px; margin: 0 0 16px; }
 .message.error { background: rgba(225, 29, 72, 0.15); color: #fecdd3; border: 1px solid rgba(225, 29, 72, 0.4); }
 .message.info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
+.message.warn { background: rgba(245, 158, 11, 0.14); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
 
 /* ---------- 9銘柄ボード ---------- */
 .board {

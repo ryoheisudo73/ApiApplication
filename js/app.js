@@ -2,19 +2,28 @@
 // ダッシュボード UI（ヘッダー・9銘柄カード・詳細モーダル）
 // =============================================================
 import { openDetail, closeDetail, setDetailToggles } from "./chart.js";
+import { evaluate } from "./signals.js";
 
 const $ = (sel) => document.querySelector(sel);
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 
-// データAPIの場所：npm run dev のサーバーから開いた場合は同じサーバー、
-// Live Server など別のサーバーから開いた場合は http://localhost:3000 のAPIサーバーを使う
+// ---------------------------------------------------------------
+// データの取得先
+//  - npm run dev のサーバー（localhost:3000）で開いた場合 … 同じサーバーのAPI
+//  - Live Server など手元の別ポートで開いた場合 … http://localhost:3000 のAPI
+//  - GitHub Pages などの公開サイト … サーバーが無いので snapshot/market-data.json
+//  APIに接続できないときもスナップショットで表示する
+// ---------------------------------------------------------------
 const SERVER_URL = "http://localhost:3000";
-const API_BASE = location.pathname.includes("/public/") || location.port === "5500" ? SERVER_URL : "";
+const SNAPSHOT_URL = "snapshot/market-data.json";
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+const API_BASE = !isLocal ? null : location.port === "3000" ? "" : SERVER_URL;
 
 const state = {
   ma: localStorage.getItem("ma") || "25-75",
   sort: "default",
   data: null,
+  snapshot: null, // スナップショット表示中の元データ
   loading: false,
 };
 
@@ -30,16 +39,21 @@ async function load({ refresh = false } = {}) {
   btn.disabled = true;
   btn.textContent = refresh ? "⟳ 取得中…" : btn.textContent;
   document.body.classList.add("loading");
+  if (refresh) state.snapshot = null; // 保存データも読み直す
   try {
-    let res;
-    try {
-      res = await fetch(`${API_BASE}/api/signals?ma=${state.ma}${refresh ? "&refresh=1" : ""}`);
-    } catch {
-      throw new Error(`データサーバー（${API_BASE || location.origin}）に接続できません。ターミナルでプロジェクトのフォルダに移動し「npm run dev」を実行してから、ページを再読み込みしてください。`);
+    if (API_BASE === null) {
+      await loadSnapshot();
+      showMessage(`公開版のため、${formatJst(state.data.fetchedAt)} 時点のデータを表示しています。最新データの取得はローカル版（npm run dev）で行えます。`, "info");
+    } else {
+      try {
+        await loadFromApi(refresh);
+        showMessage("");
+      } catch (apiErr) {
+        console.warn(apiErr);
+        await loadSnapshot();
+        showMessage(`データサーバーに接続できないため、${formatJst(state.data.fetchedAt)} 時点の保存データを表示しています。最新データを見るには、ターミナルで「npm run dev」を実行してからページを再読み込みしてください。`, "warn");
+      }
     }
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
-    state.data = await res.json();
-    showMessage("");
     render();
   } catch (err) {
     console.error(err);
@@ -50,6 +64,33 @@ async function load({ refresh = false } = {}) {
     btn.textContent = "⟳ データ更新";
     document.body.classList.remove("loading");
   }
+}
+
+async function loadFromApi(refresh) {
+  const res = await fetch(`${API_BASE}/api/signals?ma=${state.ma}${refresh ? "&refresh=1" : ""}`);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+  state.data = await res.json();
+  state.snapshot = null;
+}
+
+/** スナップショットを読み込み、シグナルはブラウザで計算する */
+async function loadSnapshot() {
+  if (!state.snapshot) {
+    const res = await fetch(SNAPSHOT_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`保存データ（${SNAPSHOT_URL}）が見つかりません（HTTP ${res.status}）`);
+    state.snapshot = await res.json();
+  }
+  const snap = state.snapshot;
+  state.data = {
+    ma: state.ma,
+    fetchedAt: snap.generatedAt,
+    snapshot: true,
+    assets: snap.assets.map((a) => (a.bars ? { ...a, signal: evaluate(a.bars, state.ma) } : a)),
+  };
+}
+
+function formatJst(ms) {
+  return new Date(ms).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function showMessage(text, type = "info") {
@@ -109,7 +150,7 @@ function render() {
   if (!data) return;
 
   $("#fetchedAt").textContent = data.fetchedAt
-    ? `${new Date(data.fetchedAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} JST${data.cacheHit ? "（キャッシュ）" : ""}`
+    ? `${new Date(data.fetchedAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} JST${data.snapshot ? "（保存データ）" : data.cacheHit ? "（キャッシュ）" : ""}`
     : "--";
   document.querySelectorAll("#maSeg button").forEach((b) => b.classList.toggle("active", b.dataset.ma === state.ma));
 

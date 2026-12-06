@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "snapshot": "node scripts/snapshot.js"
   }
 }
