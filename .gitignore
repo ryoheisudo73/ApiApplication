@@ -1,0 +1,14 @@
+# APIキーなどの秘密情報（GitHubに公開しない）
+.env
+.env.local
+.env.*.local
+
+# ローカルキャッシュ（取得済み時系列データ）
+data/
+
+# 依存関係・OS・エディタ
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

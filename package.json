@@ -1,0 +1,14 @@
+{
+  "name": "market-signal-monitor",
+  "version": "1.0.0",
+  "description": "マルチアセット・テクニカルシグナル監視アプリ（HTML / CSS / JavaScript + Node.js）",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}
